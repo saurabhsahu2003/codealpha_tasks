@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator — HTML/CSS/JS</title>
+  <style>
+    :root{
+      --bg:#0f172a; /* slate-900 */
+      --panel:#0b1220; /* darker panel */
+      --accent:#7c3aed; /* violet */
+      --muted:#94a3b8; /* slate-400 */
+      --glass: rgba(255,255,255,0.03);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.12), transparent),
+                  linear-gradient(180deg,#071021 0%, #071429 50%);
+      display:flex;align-items:center;justify-content:center;
+      padding:24px;color:#e6eef6
+    }
+
+    .calculator{
+      width:360px;
+      max-width:calc(100% - 48px);
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));
+      border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.7);
+      border:1px solid rgba(255,255,255,0.03);
+    }
+
+    .screen{
+      background:var(--glass); padding:14px;border-radius:12px;min-height:86px;display:flex;flex-direction:column;justify-content:center;align-items:flex-end;
+      gap:6px;margin-bottom:14px;position:relative;overflow:hidden
+    }
+    .expression{font-size:18px;color:var(--muted);word-break:break-all;opacity:0.95}
+    .result{font-size:28px;font-weight:600;color:#fff}
+    .result.error{color:#ff6b6b}
+
+    .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+    button.key{
+      font-size:20px;padding:16px;border-radius:10px;border:0;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.02));color:#e6eef6;cursor:pointer;outline:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,0.25);
+      transition:transform .08s ease, box-shadow .08s ease;user-select:none
+    }
+    button.key:active{transform:translateY(2px);box-shadow:none}
+
+    button.op{background:linear-gradient(180deg, rgba(124,58,237,0.18), rgba(124,58,237,0.08));color:#fff}
+    button.danger{background:linear-gradient(180deg, rgba(255,107,107,0.12), rgba(255,107,107,0.05));}
+    button.wide{grid-column:span 2}
+
+    .help{font-size:12px;color:var(--muted);margin-top:10px;text-align:center}
+
+    /* small screens tweak */
+    @media (max-width:420px){
+      .calculator{width:100%;padding:12px}
+      .screen{min-height:70px;padding:10px}
+      button.key{padding:12px;font-size:18px}
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator" role="application" aria-label="Calculator">
+    <div class="screen" aria-live="polite">
+      <div id="expression" class="expression">0</div>
+      <div id="result" class="result">0</div>
+    </div>
+
+    <div class="keys">
+      <button class="key danger" data-action="clear" title="Clear (Esc)">AC</button>
+      <button class="key danger" data-action="back" title="Backspace (Backspace)">⌫</button>
+      <button class="key" data-value="(" title="(">(</button>
+      <button class="key" data-value=")" title=")">)</button>
+
+      <button class="key" data-value="7">7</button>
+      <button class="key" data-value="8">8</button>
+      <button class="key" data-value="9">9</button>
+      <button class="key op" data-value="÷" title="Divide">÷</button>
+
+      <button class="key" data-value="4">4</button>
+      <button class="key" data-value="5">5</button>
+      <button class="key" data-value="6">6</button>
+      <button class="key op" data-value="×" title="Multiply">×</button>
+
+      <button class="key" data-value="1">1</button>
+      <button class="key" data-value="2">2</button>
+      <button class="key" data-value="3">3</button>
+      <button class="key op" data-value="-" title="Subtract">−</button>
+
+      <button class="key" data-value="0">0</button>
+      <button class="key" data-value="." title="Decimal point">.</button>
+      <button class="key op" data-value="%" title="Percent">%</button>
+      <button class="key op" data-value="+" title="Add">+</button>
+
+      <button class="key wide op" data-action="equals" style="font-size:20px">=</button>
+    </div>
+
+    <div class="help">Keyboard supported: numbers, + - * / ( ) . Enter = Backspace Esc</div>
+  </main>
+
+  <script>
+    (function(){
+      const exprEl = document.getElementById('expression');
+      const resEl = document.getElementById('result');
+      const keys = document.querySelectorAll('button.key');
+
+      let expression = '';
+
+      function renderExpression(){
+        exprEl.textContent = expression || '0';
+      }
+
+      function sanitizeAndEval(raw){
+        if(!raw) return '';
+        // normalize displayed operators to JS operators
+        let normalized = raw.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');
+        // Convert percent: "number%" -> (number/100)
+        normalized = normalized.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+
+        // allow only digits, operators, parentheses, decimal point, spaces
+        if(!/^[0-9+\-*/().\s]+$/.test(normalized)){
+          throw new Error('Invalid characters');
+        }
+
+        // Quick safety: prevent expressions that start with disallowed tokens like // or * or + in function context
+        // Evaluate using Function rather than eval (slightly safer) after checks
+        try{
+          // eslint-disable-next-line no-new-func
+          const value = Function('return ('+normalized+')')();
+          if(typeof value === 'number' && isFinite(value)) return value;
+          throw new Error('Result not finite');
+        }catch(e){
+          throw e;
+        }
+      }
+
+      function updateResult(){
+        try{
+          const val = sanitizeAndEval(expression);
+          if(val === ''){
+            resEl.textContent = '0';
+            resEl.classList.remove('error');
+          } else {
+            resEl.textContent = val;
+            resEl.classList.remove('error');
+          }
+        }catch(err){
+          resEl.textContent = 'Error';
+          resEl.classList.add('error');
+        }
+      }
+
+      function pressValue(val){
+        // replace leading zero when typing a number after empty
+        if(expression === '0' && /[0-9]/.test(val)) expression = val;
+        else expression += val;
+        renderExpression();
+        updateResult();
+      }
+
+      function clearAll(){ expression = ''; renderExpression(); updateResult(); }
+      function backspace(){ expression = expression.slice(0,-1); renderExpression(); updateResult(); }
+
+      function doEquals(){
+        try{
+          const evaluated = sanitizeAndEval(expression);
+          expression = (typeof evaluated === 'number') ? String(evaluated) : '';
+          renderExpression();
+          updateResult();
+        }catch(e){
+          resEl.textContent = 'Error';
+          resEl.classList.add('error');
+        }
+      }
+
+      keys.forEach(k=>{
+        k.addEventListener('click', ()=>{
+          const v = k.dataset.value;
+          const a = k.dataset.action;
+          if(a === 'clear') return clearAll();
+          if(a === 'back') return backspace();
+          if(a === 'equals') return doEquals();
+          if(v) return pressValue(v);
+        });
+      });
+
+      // Keyboard support
+      window.addEventListener('keydown', (ev)=>{
+        const key = ev.key;
+        if(key === 'Escape') { ev.preventDefault(); clearAll(); return; }
+        if(key === 'Backspace'){ ev.preventDefault(); backspace(); return; }
+        if(key === 'Enter' || key === '='){ ev.preventDefault(); doEquals(); return; }
+
+        // Map keyboard operators to our display operators
+        if(key === '*') { pressValue('×'); ev.preventDefault(); return; }
+        if(key === '/') { pressValue('÷'); ev.preventDefault(); return; }
+        if(key === '-') { pressValue('−'); ev.preventDefault(); return; }
+        if(key === '+'){ pressValue('+'); ev.preventDefault(); return; }
+        if(key === '%'){ pressValue('%'); ev.preventDefault(); return; }
+        if(key === '(' || key === ')'){ pressValue(key); ev.preventDefault(); return; }
+        if(key === '.') { pressValue('.'); ev.preventDefault(); return; }
+
+        // numbers
+        if(/^[0-9]$/.test(key)){ pressValue(key); ev.preventDefault(); return; }
+      });
+
+      // initialize
+      clearAll();
+
+    })();
+  </script>
+</body>
+</html>
