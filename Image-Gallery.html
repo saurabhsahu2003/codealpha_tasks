@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Responsive Image Gallery with Lightbox</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .gallery-grid img {
+      transition: transform 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+    }
+    .gallery-item {
+      width: 300px;
+      height: 300px;
+      overflow: hidden; /* hides extra parts of the image */
+      display: inline-block; /* optional, helps in gallery layout */
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover; /* keeps proportions while filling */
+      display: block;
+    }
+
+
+    .gallery-grid img:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+    .lightbox-img {
+      transition: transform 0.3s ease-in-out;
+      max-height: 80vh;
+      max-width: 90vw;
+    }
+    .filter-btn {
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .filter-btn:hover {
+      background-color: #3b82f6;
+      color: white;
+    }
+    .filter-btn.active {
+      background-color: #1d4ed8;
+      color: white;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans">
+  <div class="container mx-auto p-4 max-w-7xl">
+    <h1 class="text-3xl md:text-4xl font-bold text-center mb-8 text-gray-800">
+      Image Gallery with Filters
+    </h1>
+
+    <!-- Filter Buttons -->
+    <div class="flex flex-wrap justify-center gap-2 mb-8">
+      <button class="filter-btn active px-4 py-2 rounded-full bg-gray-200 text-gray-700" data-filter="all">All</button>
+      <button class="filter-btn px-4 py-2 rounded-full bg-gray-200 text-gray-700" data-filter="nature">Nature</button>
+      <button class="filter-btn px-4 py-2 rounded-full bg-gray-200 text-gray-700" data-filter="urban">Urban</button>
+      <button class="filter-btn px-4 py-2 rounded-full bg-gray-200 text-gray-700" data-filter="food">Food</button>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="gallery-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      <!-- Nature -->
+      <div class="gallery-item" data-category="nature">
+        <img src="https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80" alt="Forest landscape" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="nature">
+        <img src="https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80" alt="Snowy mountain" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="nature">
+        <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80" alt="Ocean waves" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+
+      <!-- Urban -->
+      <div class="gallery-item" data-category="urban">
+        <img src="https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=800&q=80" alt="City skyline" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="urban">
+        <img src="https://images.unsplash.com/photo-1508057198894-247b23fe5ade?auto=format&fit=crop&w=800&q=80" alt="Street at night" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="urban">
+        <img src="https://images.unsplash.com/photo-1528909514045-2fa4ac7a08ba?auto=format&fit=crop&w=800&q=80" alt="Historic architecture" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+
+      <!-- Food -->
+      <div class="gallery-item" data-category="food">
+        <img src="https://www.fannetasticfood.com/wp-content/uploads/2017/04/build-your-own-salad-asian-1024x683-1-578x578.jpg" alt="Healthy salad bowl" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="food">
+        <img src="https://cookingwithchefbryan.com/wp-content/uploads/2022/10/Cheese-Burgers-and-French-Fries-scaled.jpg" alt="Burger with fries" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+      <div class="gallery-item" data-category="food">
+        <img src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=800&q=80" alt="Italian pasta dish" class="cursor-pointer rounded-lg shadow-md w-full h-auto">
+      </div>
+    </div>
+
+    <!-- Lightbox Modal -->
+    <div id="lightbox" class="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+      <button id="close" class="absolute top-4 right-4 bg-white bg-opacity-20 p-2 rounded-full text-white hover:bg-opacity-40">
+        ✕
+      </button>
+      <button id="prev" class="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 p-3 rounded-full text-white hover:bg-opacity-40">
+        ◀
+      </button>
+      <button id="next" class="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white bg-opacity-20 p-3 rounded-full text-white hover:bg-opacity-40">
+        ▶
+      </button>
+      <div class="text-center">
+        <img id="lightbox-img" class="lightbox-img rounded-lg" src="" alt="">
+        <p id="counter" class="text-white mt-4 text-lg"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const galleryItems = document.querySelectorAll('.gallery-item');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightbox-img');
+    const counter = document.getElementById('counter');
+    const closeBtn = document.getElementById('close');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+
+    let currentIndex = 0;
+    let filteredItems = Array.from(galleryItems);
+
+    // Filtering
+    filterButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        filterButtons.forEach(btn => btn.classList.remove('active'));
+        button.classList.add('active');
+        const filter = button.dataset.filter;
+        filteredItems = filter === 'all'
+          ? Array.from(galleryItems)
+          : Array.from(galleryItems).filter(item => item.dataset.category === filter);
+        updateGallery();
+      });
+    });
+
+    function updateGallery() {
+      galleryItems.forEach(item => item.style.display = 'none');
+      filteredItems.forEach(item => item.style.display = 'block');
+    }
+
+    // Lightbox
+    galleryItems.forEach((item, index) => {
+      item.addEventListener('click', () => {
+        currentIndex = filteredItems.indexOf(item);
+        openLightbox();
+      });
+    });
+
+    function openLightbox() {
+      updateLightbox();
+      lightbox.classList.remove('pointer-events-none', 'opacity-0');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.add('pointer-events-none', 'opacity-0');
+    }
+
+    function prevImage() {
+      currentIndex = (currentIndex - 1 + filteredItems.length) % filteredItems.length;
+      updateLightbox();
+    }
+
+    function nextImage() {
+      currentIndex = (currentIndex + 1) % filteredItems.length;
+      updateLightbox();
+    }
+
+    function updateLightbox() {
+      const img = filteredItems[currentIndex].querySelector('img');
+      lightboxImg.src = img.src;
+      lightboxImg.alt = img.alt;
+      counter.textContent = `${currentIndex + 1} of ${filteredItems.length}`;
+    }
+
+    // Events
+    closeBtn.addEventListener('click', closeLightbox);
+    prevBtn.addEventListener('click', prevImage);
+    nextBtn.addEventListener('click', nextImage);
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox.classList.contains('pointer-events-none')) {
+        if (e.key === 'Escape') closeLightbox();
+        if (e.key === 'ArrowLeft') prevImage();
+        if (e.key === 'ArrowRight') nextImage();
+      }
+    });
+
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+  </script>
+</body>
+</html>
